@@ -1,8 +1,8 @@
-@using CMS.Utility
+@inject CmsBase.Services.PortalAccess Portal
 @{
-    var user = SessionHelper.GetUser(Context.Session);
-    var name = string.IsNullOrWhiteSpace(user?.Name) ? "Tài khoản" : user.Name.Trim();
-    var title = ViewData["Title"] as string ?? "Quản trị";
+    var user = Portal.User;
+    var name = string.IsNullOrWhiteSpace(user?.DisplayName) ? user?.UserName ?? "Tài khoản" : user.DisplayName.Trim();
+    var title = ViewData["Title"] as string ?? "CMS";
     var isHome = ViewContext.RouteData.Values["controller"]?.ToString() == "Home"
         && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
 }
@@ -46,9 +46,11 @@
                         }
                     </div>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" asp-controller="Auth" asp-action="Logout">
-                        <i class="ri ri-logout-box-r-line" aria-hidden="true"></i> Đăng xuất
-                    </a>
+                    <form asp-controller="Auth" asp-action="Logout" method="post">
+                        <button type="submit" class="dropdown-item">
+                            <i class="ri ri-logout-box-r-line" aria-hidden="true"></i> Đăng xuất
+                        </button>
+                    </form>
                 </div>
             </div>
         }

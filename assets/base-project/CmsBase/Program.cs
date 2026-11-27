@@ -1,9 +1,9 @@
 using CMS.Utility;
+using CmsBase.Controllers.Common;
 using CmsBase.DataAccess;
 using CmsBase.Options;
 using CmsBase.Services;
 using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -30,19 +30,20 @@ builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddSingleton(new CmsDataAccess(new DBHelper(
     builder.Configuration.GetConnectionString("CMS") ?? string.Empty, 450)));
 
-if (builder.Environment.IsDevelopment())
-    builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
-
-builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession(options =>
+builder.Services.AddHttpClient("CmsPortal", (services, client) =>
 {
-    options.IdleTimeout = TimeSpan.FromHours(12);
-    options.Cookie.HttpOnly = true;
-    options.Cookie.IsEssential = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    var url = services.GetRequiredService<IConfiguration>()["Portal:BaseUrl"] ?? "https://localhost:44388/portal";
+    client.BaseAddress = new Uri(url.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false
 });
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped(services => new PortalAccess(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("CmsPortal"),
+    services.GetRequiredService<IConfiguration>()));
+builder.Services.AddControllersWithViews(options => options.Filters.Add<PortalAccessFilter>());
 
 var app = builder.Build();
 var pathBase = builder.Configuration["Cms:PathBase"];
@@ -54,10 +55,8 @@ app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
-app.UseSession();
 app.UseAuthorization();
 
-app.MapControllerRoute("dangnhap", "dang-nhap", new { controller = "Auth", action = "LoginBasic" });
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

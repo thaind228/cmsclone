@@ -1,10 +1,6 @@
 @model IReadOnlyList<CmsNavigationGroup>
-@{
-    var isHome = ViewContext.RouteData.Values["controller"]?.ToString() == "Home"
-        && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
-}
 
-<aside class="cms-sidebar offcanvas-xl offcanvas-start" id="cms-menu" tabindex="-1" aria-labelledby="cms-menu-title">
+<aside class="cms-sidebar offcanvas-xl offcanvas-start" id="cms-menu" tabindex="-1" aria-label="Menu CMS">
     <div class="cms-sidebar-inner">
         <div class="cms-sidebar-header">
             <partial name="Sections/_Brand" />
@@ -15,20 +11,13 @@
         </div>
 
         <nav class="cms-sidebar-nav" aria-label="Điều hướng chính">
-            <p class="cms-sidebar-label" id="cms-menu-title">Không gian quản trị</p>
-            <a asp-controller="Home" asp-action="Index" class="cms-nav-link" aria-current="@(isHome ? "page" : null)">
-                <i class="ri ri-dashboard-3-line" aria-hidden="true"></i>
-                <span>Tổng quan</span>
-            </a>
-
             @if (Model.Count > 0)
             {
-                <p class="cms-sidebar-label">Chức năng</p>
                 @foreach (var group in Model)
                 {
                     <details class="cms-nav-group" open="@(group.Links.Any(link => link.IsCurrent) ? "open" : null)">
                         <summary class="cms-nav-link">
-                            <i class="ri @group.Icon" aria-hidden="true"></i>
+                            <i class="ri ri-stack-line" aria-hidden="true"></i>
                             <span>@group.Name</span>
                             <i class="ri ri-arrow-down-s-line cms-nav-chevron" aria-hidden="true"></i>
                         </summary>
@@ -36,7 +25,7 @@
                             @foreach (var link in group.Links)
                             {
                                 <li>
-                                    <a asp-controller="@link.Controller" asp-action="@link.Action"
+                                    <a href="@Url.Content(link.Path)"
                                        aria-current="@(link.IsCurrent ? "page" : null)">@link.Name</a>
                                 </li>
                             }
@@ -45,10 +34,5 @@
                 }
             }
         </nav>
-
-        <div class="cms-sidebar-footer">
-            <i class="ri ri-shield-user-line" aria-hidden="true"></i>
-            <span>Hệ thống quản trị nội bộ</span>
-        </div>
     </div>
 </aside>

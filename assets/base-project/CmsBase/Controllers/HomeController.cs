@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using CMS.Utility;
+using Microsoft.AspNetCore.Authorization;
 using CmsBase.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,14 +7,9 @@ namespace CmsBase.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
-    {
-        if (!SessionHelper.IsLoggedIn(HttpContext.Session))
-            return RedirectToAction("LoginBasic", "Auth");
+    public IActionResult Index() => View();
 
-        return View();
-    }
-
+    [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error(int? statusCode = null)
     {

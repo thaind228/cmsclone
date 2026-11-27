@@ -1,15 +1,22 @@
 @model ErrorViewModel
+@inject CmsBase.Services.PortalAccess Portal
 @{
     Layout = "_BlankLayout";
     ViewData["MinimalAssets"] = true;
     var statusCode = ViewBag.StatusCode as int?;
+    var applicationDenied = statusCode == 403 && Context.Items.ContainsKey(CmsBase.Controllers.Common.PortalAccessFilter.ApplicationAccessDenied);
     var (title, message) = statusCode switch
     {
         404 => ("Không tìm thấy trang", "Kiểm tra lại đường dẫn hoặc quay về trang tổng quan."),
+        403 when applicationDenied && string.IsNullOrEmpty(Portal.CmsCode) =>
+            ("Chưa cấu hình mã CMS", "Đặt Cms:Code theo mã CMS đã đăng ký trên Portal."),
+        403 when applicationDenied =>
+            ("Không có quyền truy cập", $"Portal không trả về CMS có mã {Portal.CmsCode} cho tài khoản này. Kiểm tra mã CMS, trạng thái hoạt động và quyền truy cập trên Portal."),
         403 => ("Không có quyền truy cập", "Liên hệ quản trị viên để được hỗ trợ cấp quyền."),
+        503 => ("CMS Portal chưa phản hồi", "Vui lòng thử lại sau."),
         _ => ("Hệ thống gặp lỗi", "Vui lòng thử lại hoặc liên hệ quản trị viên để được hỗ trợ.")
     };
     ViewData["Title"] = title;
 }
 
-<partial name="Sections/_Status" model='@(("ri-error-warning-line", title, message, false, "Về trang tổng quan"))' />
+<partial name="Sections/_Status" model='@(("ri-error-warning-line", title, message, applicationDenied ? "Về CMS Portal" : "Về trang tổng quan", applicationDenied ? Portal.PortalUrl : null))' />

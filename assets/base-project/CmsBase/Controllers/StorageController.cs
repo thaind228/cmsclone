@@ -1,11 +1,9 @@
-﻿using CmsBase.Controllers.Common;
 using CmsBase.Services;
 using Microsoft.AspNetCore.Mvc;
 
 
 namespace CmsBase.Controllers
 {
-    [RequireCmsSession]
     [Route("[controller]/[action]")]
     public class StorageController : Controller
     {

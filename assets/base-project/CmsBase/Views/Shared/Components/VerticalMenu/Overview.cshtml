@@ -3,7 +3,7 @@
 <section id="cms-functions" class="cms-functions" aria-labelledby="cms-functions-title">
     <div class="cms-section-header">
         <div>
-            <h2 id="cms-functions-title">Chức năng quản trị</h2>
+            <h2 id="cms-functions-title">Chức năng nghiệp vụ</h2>
             <p>Mở công cụ bạn cần từ các nhóm chức năng bên dưới.</p>
         </div>
         @if (Model.Count > 0)
@@ -31,14 +31,14 @@
             {
                 <section class="cms-function-card" data-function-group>
                     <div class="cms-function-header">
-                        <span class="cms-feature-icon"><i class="ri @group.Icon" aria-hidden="true"></i></span>
+                        <span class="cms-feature-icon"><i class="ri ri-stack-line" aria-hidden="true"></i></span>
                         <h3>@group.Name</h3>
                     </div>
                     <ul class="cms-function-links">
                         @foreach (var link in group.Links)
                         {
                             <li data-function-link>
-                                <a asp-controller="@link.Controller" asp-action="@link.Action">
+                                <a href="@Url.Content(link.Path)">
                                     <span>@link.Name</span>
                                     <i class="ri ri-arrow-right-up-line" aria-hidden="true"></i>
                                 </a>
