@@ -1,6 +1,6 @@
 # CmsBase
 
-Project nền ASP.NET Core 9 MVC cho CMS con tích hợp CMS Portal, gọi stored procedure SQL Server theo đặc tả nghiệp vụ.
+Project nền ASP.NET Core 11 MVC cho CMS con tích hợp CMS Portal, gọi stored procedure SQL Server theo đặc tả nghiệp vụ.
 
 ```powershell
 dotnet build CmsBase.sln
@@ -20,6 +20,8 @@ Trên pod Linux, mount cấu hình triển khai vào đường dẫn tuyệt đ�
 - Giữ các giá trị `Storage` đã cấp khi sao chép cấu hình. Dùng cấu hình riêng của môi trường cho thông tin truy cập thật.
 
 ## Nối nghiệp vụ vào project nền
+
+Solution dùng một project web. `DataAccess/DBHelper.cs` hỗ trợ kết nối SQL Server và `Logging/NLogExtensions.cs` nạp cấu hình NLog khi khởi động.
 
 Khi thêm nhóm nghiệp vụ, đặt mã gọi SP và model đầu vào/đầu ra trong `DataAccess`, dùng `CmsDataAccess` dạng `partial` nếu cần nhận cùng `DBHelper`. Thêm controller và Razor view theo từng nhóm chức năng.
 

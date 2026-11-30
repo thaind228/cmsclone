@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NLog.Web;
 
-namespace CMS.Utility
+namespace CmsBase.Logging
 {
     public static class NLogExtensions
     {

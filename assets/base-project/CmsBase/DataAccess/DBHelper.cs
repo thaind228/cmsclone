@@ -1,7 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using System.Data;
 
-namespace CMS.Utility
+namespace CmsBase.DataAccess
 {
     public class DBHelper
     {

@@ -1,6 +1,6 @@
-using CMS.Utility;
 using CmsBase.Controllers.Common;
 using CmsBase.DataAccess;
+using CmsBase.Logging;
 using CmsBase.Options;
 using CmsBase.Services;
 using Microsoft.AspNetCore.Http.Features;
@@ -24,7 +24,6 @@ const int uploadLimit = 500 * 1024 * 1024;
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadLimit);
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = uploadLimit);
 
-AppConfig.configuration = builder.Configuration;
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
 builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddSingleton(new CmsDataAccess(new DBHelper(
