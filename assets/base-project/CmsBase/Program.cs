@@ -4,6 +4,7 @@ using CmsBase.Logging;
 using CmsBase.Options;
 using CmsBase.Services;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,11 +40,17 @@ builder.Services.AddHttpClient("CmsPortal", (services, client) =>
     AllowAutoRedirect = false,
     UseCookies = false
 });
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped(services => new PortalAccess(
     services.GetRequiredService<IHttpClientFactory>().CreateClient("CmsPortal"),
     services.GetRequiredService<IConfiguration>(),
-    services.GetRequiredService<ILogger<PortalAccess>>()));
-builder.Services.AddControllersWithViews(options => options.Filters.Add<PortalAccessFilter>());
+    services.GetRequiredService<ILogger<PortalAccess>>(),
+    services.GetRequiredService<IMemoryCache>()));
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<PortalAccessFilter>();
+    options.Filters.Add<PortalVisitFilter>();
+});
 
 var app = builder.Build();
 var pathBase = builder.Configuration["Cms:PathBase"];

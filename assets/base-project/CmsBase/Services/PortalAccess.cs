@@ -1,10 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CmsBase.Services;
 
-public sealed class PortalAccess(HttpClient client, IConfiguration configuration, ILogger<PortalAccess> logger) : IDisposable
+public sealed class PortalAccess(HttpClient client, IConfiguration configuration, ILogger<PortalAccess> logger,
+    IMemoryCache visitCache) : IDisposable
 {
+    private const string VisitAction = "cms.enter";
+    private static readonly object VisitCacheLock = new();
     private string? activityToken;
 
     public const string CookieName = "cms_vtc_token";
@@ -51,7 +57,45 @@ public sealed class PortalAccess(HttpClient client, IConfiguration configuration
             return;
         }
 
-        var eventId = Guid.NewGuid();
+        await SendActivityAsync(token, application.Code, menu?.Id, action, succeeded, Guid.NewGuid());
+    }
+
+    public async Task LogVisitAsync()
+    {
+        if (Application is not { } application || activityToken is not { } token)
+            return;
+
+        // Keep the same event ID across CMS processes without retaining the JWT in the cache.
+        var input = Encoding.UTF8.GetBytes($"{VisitAction}:{application.Code.ToLowerInvariant()}:{token}");
+        var eventId = new Guid(SHA256.HashData(input).AsSpan(0, 16));
+        lock (VisitCacheLock)
+        {
+            if (visitCache.TryGetValue(eventId, out _))
+                return;
+
+            visitCache.Set(eventId, true, TimeSpan.FromMinutes(1));
+        }
+
+        var recorded = false;
+        try
+        {
+            recorded = await SendActivityAsync(token, application.Code, null, VisitAction, true, eventId);
+        }
+        finally
+        {
+            lock (VisitCacheLock)
+            {
+                if (recorded)
+                    visitCache.Set(eventId, true, TimeSpan.FromHours(24));
+                else
+                    visitCache.Remove(eventId);
+            }
+        }
+    }
+
+    private async Task<bool> SendActivityAsync(string token, string cmsCode, int? menuId, string action,
+        bool succeeded, Guid eventId)
+    {
         // The action has finished, so a client disconnect should not cancel this audit request.
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
         try
@@ -59,22 +103,28 @@ public sealed class PortalAccess(HttpClient client, IConfiguration configuration
             using var response = await client.PostAsJsonAsync("api/access/log", new
             {
                 token,
-                cmsCode = application.Code,
-                menuId = menu?.Id,
+                cmsCode,
+                menuId,
                 action,
                 succeeded,
                 occurredAt = DateTimeOffset.UtcNow,
                 eventId
             }, timeout.Token);
 
-            if (!response.IsSuccessStatusCode)
-                logger.LogWarning("Portal rejected activity {Action} ({EventId}) with status {StatusCode}.",
-                    action, eventId, (int)response.StatusCode);
+
+            if (response.IsSuccessStatusCode ||
+                (action == VisitAction && response.StatusCode == HttpStatusCode.Conflict))
+                return true;
+
+            logger.LogWarning("Portal rejected activity {Action} ({EventId}) with status {StatusCode}.",
+                action, eventId, (int)response.StatusCode);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             logger.LogWarning("Could not send activity {Action} ({EventId}) to Portal.", action, eventId);
         }
+
+        return false;
     }
 
     public async Task LogoutAsync(string token, CancellationToken cancellationToken)

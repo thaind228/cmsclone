@@ -75,3 +75,5 @@ CMS con gửi kết quả thao tác thay đổi dữ liệu qua `POST /api/acces
 Gọi `await portal.LogActivityAsync("product.update", succeeded, "san-pham")` một lần khi thao tác kết thúc, kể cả khi nghiệp vụ trả lỗi hoặc ném ngoại lệ. Xác định `succeeded` từ kết quả thao tác hoặc stored procedure. Áp dụng với thêm, sửa, xóa và các thao tác thay đổi trạng thái hoặc dữ liệu như duyệt, bật/tắt và nhập dữ liệu. Các thao tác chỉ đọc, kiểm quyền và đăng xuất dùng luồng hiện có.
 
 CMS Base ghi log ở cấp CMS cho tải tệp, tạo thư mục, xóa tệp và xóa thư mục. Lỗi gửi log được ghi cảnh báo trong ứng dụng và giữ nguyên kết quả nghiệp vụ. Portal cần triển khai endpoint cùng bảng nhật ký trước khi kiểm tra tích hợp.
+
+CMS Base ghi sự kiện `cms.enter` khi người dùng mở thành công trang đầu tiên của CMS con trong một phiên đăng nhập Portal. F5 và mở các trang khác trong cùng CMS dùng chung mã sự kiện. Bộ nhớ đệm của CMS con bỏ qua lượt gửi lặp sau khi Portal xác nhận. Portal dùng `eventId` cố định để chống trùng giữa các instance và sau khi CMS khởi động lại.
