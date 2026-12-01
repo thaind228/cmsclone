@@ -12,13 +12,16 @@ namespace CmsBase.Controllers
             ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".avif", ".bmp", ".ico", ".apng", ".jfif"
         };
         private readonly IStorageService _storageService;
+        private readonly PortalAccess _portal;
         private readonly ILogger<StorageController> _logger;
 
         public StorageController(
             IStorageService storageService,
+            PortalAccess portal,
             ILogger<StorageController> logger)
         {
             _storageService = storageService;
+            _portal = portal;
             _logger = logger;
         }
         [HttpGet]
@@ -35,18 +38,20 @@ namespace CmsBase.Controllers
     List<IFormFile> files,
     string? prefix = "")
         {
+            if (files == null || files.Count == 0)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Không có file upload."
+                });
+            }
+
+            var succeeded = false;
             try
             {
-                if (files == null || files.Count == 0)
-                {
-                    return Json(new
-                    {
-                        success = false,
-                        message = "Không có file upload."
-                    });
-                }
-
                 var result = await _storageService.UploadAsync(files, prefix);
+                succeeded = result.Count > 0;
 
                 return Json(new
                 {
@@ -64,6 +69,10 @@ namespace CmsBase.Controllers
                     success = false,
                     message = ex.Message
                 });
+            }
+            finally
+            {
+                await _portal.LogActivityAsync("storage.upload", succeeded);
             }
         }
 
@@ -163,14 +172,15 @@ namespace CmsBase.Controllers
             string folderName,
             string? prefix = "")
         {
+            var succeeded = false;
             try
             {
-                await _storageService.CreateFolderAsync(folderName, prefix);
+                succeeded = await _storageService.CreateFolderAsync(folderName, prefix);
 
                 return Json(new
                 {
-                    success = true,
-                    message = "Tạo thư mục thành công."
+                    success = succeeded,
+                    message = succeeded ? "Tạo thư mục thành công." : "Tạo thư mục thất bại."
                 });
             }
             catch (Exception ex)
@@ -183,6 +193,10 @@ namespace CmsBase.Controllers
                     message = ex.Message
                 });
             }
+            finally
+            {
+                await _portal.LogActivityAsync("storage.create-folder", succeeded);
+            }
         }
 
 
@@ -190,13 +204,14 @@ namespace CmsBase.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string key)
         {
+            var succeeded = false;
             try
             {
-                var result = await _storageService.DeleteAsync(key);
+                succeeded = await _storageService.DeleteAsync(key);
 
                 return Json(new
                 {
-                    success = result
+                    success = succeeded
                 });
             }
             catch (Exception ex)
@@ -209,6 +224,10 @@ namespace CmsBase.Controllers
                     message = ex.Message
                 });
             }
+            finally
+            {
+                await _portal.LogActivityAsync("storage.delete-file", succeeded);
+            }
         }
 
 
@@ -218,15 +237,16 @@ namespace CmsBase.Controllers
             string folderName,
             string? prefix = "")
         {
+            var succeeded = false;
             try
             {
-                var result = await _storageService.DeleteFolderAsync(
+                succeeded = await _storageService.DeleteFolderAsync(
                     folderName, prefix);
 
                 return Json(new
                 {
-                    success = result,
-                    message = result
+                    success = succeeded,
+                    message = succeeded
                         ? "Đã xóa thư mục và toàn bộ file bên trong."
                         : "Xóa thư mục thất bại."
                 });
@@ -240,6 +260,10 @@ namespace CmsBase.Controllers
                     success = false,
                     message = ex.Message
                 });
+            }
+            finally
+            {
+                await _portal.LogActivityAsync("storage.delete-folder", succeeded);
             }
         }
 

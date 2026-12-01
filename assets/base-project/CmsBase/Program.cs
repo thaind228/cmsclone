@@ -41,7 +41,8 @@ builder.Services.AddHttpClient("CmsPortal", (services, client) =>
 });
 builder.Services.AddScoped(services => new PortalAccess(
     services.GetRequiredService<IHttpClientFactory>().CreateClient("CmsPortal"),
-    services.GetRequiredService<IConfiguration>()));
+    services.GetRequiredService<IConfiguration>(),
+    services.GetRequiredService<ILogger<PortalAccess>>()));
 builder.Services.AddControllersWithViews(options => options.Filters.Add<PortalAccessFilter>());
 
 var app = builder.Build();

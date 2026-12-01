@@ -67,3 +67,11 @@ Kết nối S3 và URL CDN lấy từ mục `Storage` trong tệp JSON cấu hì
 - CMS con gửi JWT qua JSON tới `/api/access/user` và `/api/access/menus` để lấy tài khoản và danh sách menu theo mã CMS hiện tại. Người dùng chưa được cấp quyền vào CMS nhận HTTP 403. Khi đăng xuất, CMS con gọi `/api/access/logout` để thu hồi phiên Portal.
 - Đăng ký CMS, tạo menu và cấp quyền trên CMS Portal. Dùng đường dẫn công khai tương đối với gốc host, gồm cả tiền tố `Cms:PathBase` nếu có. Ví dụ `/cms-con/san-pham`. Sidebar chỉ hiển thị các mục được cấp quyền từ API menu của CMS hiện tại. Muốn có mục **Tổng quan** trong sidebar, đăng ký mục đó trên Portal.
 - Gắn `[PortalMenu("san-pham")]` vào controller hoặc action xem. Gắn thêm `[PortalMenu("san-pham", PortalPermission.Edit)]` cho thêm/sửa hoặc `[PortalMenu("san-pham", PortalPermission.Delete)]` cho xóa. Mã phải khớp mã menu trên Portal. CMS con tìm ID từ danh sách menu của CMS hiện tại rồi gọi `/api/access/check-menu` với `token` và `menuId` để kiểm tra quyền tại thời điểm truy cập. Kiểm tra quyền trên từng action ghi và dùng chống giả mạo cho form POST.
+
+## Ghi nhật ký thao tác
+
+CMS con gửi kết quả thao tác thay đổi dữ liệu qua `POST /api/access/log`. Portal xác thực JWT và ghi vào bảng `portal.CmsActivityLogs`. Mỗi yêu cầu gửi mã CMS, action, kết quả, thời điểm UTC và mã sự kiện. Với màn hình nghiệp vụ, truyền mã menu đã dùng trong `[PortalMenu]` để CMS con lấy đúng ID menu từ danh sách Portal đã cấp.
+
+Gọi `await portal.LogActivityAsync("product.update", succeeded, "san-pham")` một lần khi thao tác kết thúc, kể cả khi nghiệp vụ trả lỗi hoặc ném ngoại lệ. Xác định `succeeded` từ kết quả thao tác hoặc stored procedure. Áp dụng với thêm, sửa, xóa và các thao tác thay đổi trạng thái hoặc dữ liệu như duyệt, bật/tắt và nhập dữ liệu. Các thao tác chỉ đọc, kiểm quyền và đăng xuất dùng luồng hiện có.
+
+CMS Base ghi log ở cấp CMS cho tải tệp, tạo thư mục, xóa tệp và xóa thư mục. Lỗi gửi log được ghi cảnh báo trong ứng dụng và giữ nguyên kết quả nghiệp vụ. Portal cần triển khai endpoint cùng bảng nhật ký trước khi kiểm tra tích hợp.

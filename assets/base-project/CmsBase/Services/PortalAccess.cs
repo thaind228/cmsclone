@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 
 namespace CmsBase.Services;
 
-public sealed class PortalAccess(HttpClient client, IConfiguration configuration) : IDisposable
+public sealed class PortalAccess(HttpClient client, IConfiguration configuration, ILogger<PortalAccess> logger) : IDisposable
 {
+    private string? activityToken;
+
     public const string CookieName = "cms_vtc_token";
     public string PortalUrl => client.BaseAddress!.AbsoluteUri;
     public string LoginUrl => new Uri(client.BaseAddress!, "dang-nhap").AbsoluteUri;
@@ -14,6 +16,8 @@ public sealed class PortalAccess(HttpClient client, IConfiguration configuration
 
     public async Task<bool> AuthenticateAsync(string token, CancellationToken cancellationToken)
     {
+        activityToken = null;
+        Application = null;
         User = await PostAsync<PortalUser>("user", new { token }, cancellationToken);
         if (User is null)
             return false;
@@ -27,11 +31,51 @@ public sealed class PortalAccess(HttpClient client, IConfiguration configuration
             Application = apps.FirstOrDefault(app => string.Equals(app.Code, CmsCode, StringComparison.OrdinalIgnoreCase));
         }
 
+        activityToken = token;
         return true;
     }
 
     public Task<PortalMenuAccess?> CheckMenuAsync(string token, int menuId, CancellationToken cancellationToken) =>
         PostAsync<PortalMenuAccess>("check-menu", new { token, menuId }, cancellationToken);
+
+    public async Task LogActivityAsync(string action, bool succeeded, string? menuCode = null)
+    {
+        if (Application is not { } application || activityToken is not { } token)
+            return;
+
+        var menu = application.Menus.FirstOrDefault(item =>
+            item.CanView && string.Equals(item.Code, menuCode, StringComparison.OrdinalIgnoreCase));
+        if (menuCode is not null && menu is null)
+        {
+            logger.LogWarning("Could not resolve Portal menu {MenuCode} for activity {Action}.", menuCode, action);
+            return;
+        }
+
+        var eventId = Guid.NewGuid();
+        // The action has finished, so a client disconnect should not cancel this audit request.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var response = await client.PostAsJsonAsync("api/access/log", new
+            {
+                token,
+                cmsCode = application.Code,
+                menuId = menu?.Id,
+                action,
+                succeeded,
+                occurredAt = DateTimeOffset.UtcNow,
+                eventId
+            }, timeout.Token);
+
+            if (!response.IsSuccessStatusCode)
+                logger.LogWarning("Portal rejected activity {Action} ({EventId}) with status {StatusCode}.",
+                    action, eventId, (int)response.StatusCode);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            logger.LogWarning("Could not send activity {Action} ({EventId}) to Portal.", action, eventId);
+        }
+    }
 
     public async Task LogoutAsync(string token, CancellationToken cancellationToken)
     {
